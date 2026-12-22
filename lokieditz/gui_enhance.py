@@ -1,6 +1,5 @@
 """AI previews for the editor, and live hardware numbers."""
 import glob
-import os
 import shutil
 import subprocess
 import threading

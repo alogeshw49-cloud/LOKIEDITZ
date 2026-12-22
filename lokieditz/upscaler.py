@@ -8,6 +8,7 @@ Both networks look at brightness and return what a plain enlargement is missing:
 They run through ncnn: Vulkan on NVIDIA, AMD and Intel graphics (half precision where the chip has it),
 or SIMD code on the processor.
 """
+import importlib
 import json
 import os
 import struct
@@ -32,7 +33,7 @@ _lock = threading.Lock()
 def available():
     try:
         system.preload()
-        import ncnn  # noqa: F401
+        importlib.import_module("ncnn")
         return True
     except ImportError:
         return False

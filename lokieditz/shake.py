@@ -4,7 +4,6 @@ the same formula for its live preview, so a change here shows up in both.
 Lengths are pixels on a picture whose shorter side is 720; angles are degrees; times are
 seconds of finished video, so a shake keeps its pace however slow the clip is running.
 """
-import ctypes
 import math
 
 import numpy as np

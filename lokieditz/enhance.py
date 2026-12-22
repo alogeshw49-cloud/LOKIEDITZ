@@ -18,7 +18,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from . import analyse as look, system
+from . import system
 from . import media, upscaler
 from .flow import CACHE, Picture, lib, shrink
 
