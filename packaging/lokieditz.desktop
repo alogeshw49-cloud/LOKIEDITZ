@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.1
+Name=LOKIEDITZ
+GenericName=Video Editor
+Comment=Edit videos, slow motion, camera shake and offline AI 4K
+Exec=lokieditz gui %f
+Icon=lokieditz
+Terminal=false
+StartupWMClass=LOKIEDITZ
+Keywords=video;editor;cut;trim;slow motion;upscale;4K;
+Categories=AudioVideo;Video;AudioVideoEditing;

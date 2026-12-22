@@ -1,0 +1,28 @@
+# Built from the folder that packaging/bundle.sh makes. See .github/workflows/release.yml
+id: io.github.lokieditz.LOKIEDITZ
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: lokieditz
+finish-args:
+  - --share=network        # only for the window: the app talks to your browser on 127.0.0.1
+  - --device=dri           # the graphics chip
+  - --filesystem=host      # videos are used where they are, never copied
+  - --socket=fallback-x11
+  - --socket=wayland
+modules:
+  - name: lokieditz
+    buildsystem: simple
+    build-options: {strip: false, no-debuginfo: true}
+    build-commands:
+      - mkdir -p /app/lokieditz /app/bin
+      - cp -a . /app/lokieditz/
+      - ln -s /app/lokieditz/lokieditz.sh /app/bin/lokieditz
+      - install -Dm644 share/lokieditz.svg /app/share/icons/hicolor/scalable/apps/io.github.lokieditz.LOKIEDITZ.svg
+      - install -Dm644 share/io.github.lokieditz.LOKIEDITZ.metainfo.xml /app/share/metainfo/io.github.lokieditz.LOKIEDITZ.metainfo.xml
+      - sed -i 's/lokieditz.desktop/io.github.lokieditz.LOKIEDITZ.desktop/' /app/share/metainfo/io.github.lokieditz.LOKIEDITZ.metainfo.xml
+      - install -Dm644 share/lokieditz.desktop /app/share/applications/io.github.lokieditz.LOKIEDITZ.desktop
+      - sed -i 's/^Icon=.*/Icon=io.github.lokieditz.LOKIEDITZ/' /app/share/applications/io.github.lokieditz.LOKIEDITZ.desktop
+    sources:
+      - type: dir
+        path: ../../build/flatpak-src

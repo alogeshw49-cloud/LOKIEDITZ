@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.lokieditz.LOKIEDITZ</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>LOKIEDITZ</name>
+  <summary>Video editor with smooth slow motion and offline 4K</summary>
+  <description>
+    <p>A small video editor. Cut, trim and join clips, add music and images, and reshape for any screen.</p>
+    <p>Slow motion is made with optical flow, so it stays smooth. Nine camera shakes, speed ramps and AI enhancement to 4K are rendered on your own computer. Nothing is uploaded and no account is needed.</p>
+  </description>
+  <launchable type="desktop-id">lokieditz.desktop</launchable>
+  <developer id="io.github.lokieditz"><name>LOKIEDITZ</name></developer>
+  <url type="homepage">https://github.com/lokieditz/LOKIEDITZ</url>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="@VERSION@" date="@DATE@"/></releases>
+</component>

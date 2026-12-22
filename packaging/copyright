@@ -1,0 +1,13 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: LOKIEDITZ
+
+Files: *
+Copyright: 2026 LOKIEDITZ developers
+License: MIT
+ The full text is in /opt/lokieditz/licenses/LOKIEDITZ.txt.
+
+Files: opt/lokieditz/bin/* opt/lokieditz/lib/libav* opt/lokieditz/lib/libsw*
+Copyright: the FFmpeg developers and the authors of the libraries built into it
+License: GPL-3
+ On Debian systems the text is in /usr/share/common-licenses/GPL-3.
+ All other components are listed in /opt/lokieditz/licenses/THIRD_PARTY.md.
