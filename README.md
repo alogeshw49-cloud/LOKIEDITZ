@@ -34,7 +34,7 @@ These packages bring their own Python, ffmpeg and AI models, so nothing else has
 ### From source
 
 ```bash
-git clone https://github.com/USERNAME/LOKIEDITZ.git
+git clone https://github.com/alogeshw49-cloud/LOKIEDITZ.git
 cd LOKIEDITZ
 chmod +x install.sh
 ./install.sh
