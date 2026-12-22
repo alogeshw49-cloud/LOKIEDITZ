@@ -82,7 +82,8 @@ jobs:
         run: lokieditz uninstall --yes --purge && test ! -e /opt/lokieditz
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/')
+    # A failed Flatpak does not hold back the packages that work.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.build.result == 'success' && needs.try.result == 'success' }}
     needs: [build, flatpak, try]
     runs-on: ubuntu-24.04
     permissions: {contents: write}
