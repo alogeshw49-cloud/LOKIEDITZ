@@ -1,0 +1,97 @@
+name: Release
+# Push a tag like v3.0.0 and this makes, tests and publishes every package.
+on:
+  push: {tags: ['v*']}
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - {os: ubuntu-24.04, arch: x86_64}
+          - {os: ubuntu-24.04-arm, arch: aarch64}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag and the version in the code must agree
+        if: startsWith(github.ref, 'refs/tags/')
+        run: grep -q "\"${GITHUB_REF_NAME#v}\"" lokieditz/__init__.py
+      - run: sudo apt-get update && sudo apt-get install -y rpm zstd
+      - run: packaging/bundle.sh ${{ matrix.arch }}
+      - run: packaging/packages.sh ${{ matrix.arch }} appimage deb rpm tar
+      - uses: actions/upload-artifact@v4
+        with: {name: 'packages-${{ matrix.arch }}', path: dist/, compression-level: 0}
+
+  flatpak:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: packages-x86_64, path: dist}
+      - run: |
+          sudo apt-get update && sudo apt-get install -y flatpak flatpak-builder
+          mkdir -p build/flatpak-src && tar xf dist/*-x86_64.tar.xz -C build/flatpak-src --strip-components=1
+          V=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' lokieditz/__init__.py)
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak-builder --user --install-deps-from=flathub --install --disable-rofiles-fuse --repo=build/repo build/fp packaging/flatpak/io.github.lokieditz.LOKIEDITZ.yml
+          flatpak run io.github.lokieditz.LOKIEDITZ version
+          mkdir -p out && flatpak build-bundle build/repo "out/LOKIEDITZ-$V-x86_64.flatpak" io.github.lokieditz.LOKIEDITZ --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+      - uses: actions/upload-artifact@v4
+        with: {name: packages-flatpak, path: out/, compression-level: 0}
+
+  try:
+    name: ${{ matrix.kind }} on ${{ matrix.image }}
+    needs: build
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {image: 'ubuntu:20.04', kind: deb}
+          - {image: 'ubuntu:24.04', kind: deb}
+          - {image: 'debian:12', kind: deb}
+          - {image: 'fedora:latest', kind: rpm}
+          - {image: 'opensuse/tumbleweed', kind: rpm}
+          - {image: 'archlinux:latest', kind: AppImage}
+          - {image: 'debian:13', kind: AppImage}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: packages-x86_64, path: dist}
+      - name: Install
+        run: |
+          case ${{ matrix.kind }} in
+            deb) apt-get update; apt-get install -y --no-install-recommends ./dist/*.deb; L=lokieditz ;;
+            rpm) if command -v dnf; then dnf install -y ./dist/*.rpm; else zypper --non-interactive install --allow-unsigned-rpm ./dist/*.rpm; fi; L=lokieditz ;;
+            AppImage) chmod +x dist/*.AppImage; L="$(ls $PWD/dist/*x86_64.AppImage) --appimage-extract-and-run" ;;
+          esac
+          echo "L=$L" >> $GITHUB_ENV
+      - run: $L version; $L doctor || true
+      - name: Slow motion, joining and 4K
+        run: |
+          if [ -x /opt/lokieditz/bin/ffmpeg ]; then F=/opt/lokieditz/bin/ffmpeg; else dist/*x86_64.AppImage --appimage-extract 'bin/*' >/dev/null; dist/*x86_64.AppImage --appimage-extract 'lib/*' >/dev/null; F=$PWD/squashfs-root/bin/ffmpeg; fi
+          $F -v error -f lavfi -i testsrc2=s=640x360:d=2 -pix_fmt yuv420p /tmp/a.mp4
+          $L /tmp/a.mp4 --speed 0.5 --shake impact -o /tmp/slow.mp4
+          $L join /tmp/a.mp4 /tmp/slow.mp4 --shape 1:1 --background blur -o /tmp/reel.mp4
+          $L enhance /tmp/a.mp4 --duration 0.2 --profile fast -o /tmp/4k.mp4
+          test -s /tmp/slow.mp4 && test -s /tmp/reel.mp4 && test -s /tmp/4k.mp4
+      - name: Remove
+        if: matrix.kind != 'AppImage'
+        run: lokieditz uninstall --yes --purge && test ! -e /opt/lokieditz
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [build, flatpak, try]
+    runs-on: ubuntu-24.04
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'packages-*', path: dist, merge-multiple: true}
+      - run: cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          awk -v v="## ${GITHUB_REF_NAME#v}" '$0 == v {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" --title "LOKIEDITZ ${GITHUB_REF_NAME#v}" --notes-file notes.md dist/*

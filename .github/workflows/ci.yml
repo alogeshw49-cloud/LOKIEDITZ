@@ -1,0 +1,45 @@
+name: Tests
+on:
+  push: {branches: [main]}
+  pull_request:
+permissions: {contents: read}
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg shellcheck gcc-aarch64-linux-gnu desktop-file-utils appstream
+      - run: pip install numpy opencv-python-headless pillow ncnn pytest playwright pyflakes
+      - run: shellcheck install.sh uninstall.sh packaging/*.sh
+      - run: python -m pyflakes lokieditz tests
+      - run: desktop-file-validate packaging/lokieditz.desktop
+      - name: The C code still builds
+        run: sh lokieditz/build.sh
+      - name: Engine, projects, updates, and the real window in Chrome
+        run: python -m pytest -v tests
+
+  install:
+    name: install.sh on ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['ubuntu:22.04', 'ubuntu:24.04', 'debian:12', 'debian:13', 'fedora:latest', 'archlinux:latest', 'opensuse/tumbleweed']
+    env: {HOME: /root}
+    steps:
+      - run: if command -v zypper; then zypper --non-interactive install tar gzip git gawk; elif command -v dnf; then dnf install -y tar gzip git gawk; elif command -v pacman; then pacman -Sy --noconfirm tar gzip git; else apt-get update; apt-get install -y git; fi
+      - uses: actions/checkout@v4
+      - run: ./install.sh --yes
+      - run: ~/.local/bin/lokieditz version && ~/.local/bin/lokieditz doctor --report || true
+      - name: Render something
+        run: |
+          printf 'import sys\nsys.path.insert(0, sys.argv[1])\nfrom lokieditz import system\nprint(system.FFMPEG)\n' > /tmp/f.py
+          "$(~/.local/share/lokieditz/venv/bin/python /tmp/f.py ~/.local/share/lokieditz/app)" -v error -f lavfi -i testsrc2=s=640x360:d=2 -pix_fmt yuv420p /tmp/a.mp4
+          ~/.local/bin/lokieditz /tmp/a.mp4 --speed 0.5 -o /tmp/slow.mp4
+          ~/.local/bin/lokieditz join /tmp/a.mp4 /tmp/slow.mp4 --shape 9:16 --background blur -o /tmp/reel.mp4
+          ~/.local/bin/lokieditz enhance /tmp/a.mp4 --duration 0.2 --profile fast -o /tmp/4k.mp4
+          test -s /tmp/slow.mp4 && test -s /tmp/reel.mp4 && test -s /tmp/4k.mp4
+      - run: ./uninstall.sh --yes --purge && test ! -e ~/.local/bin/lokieditz && test ! -e ~/.local/share/lokieditz
