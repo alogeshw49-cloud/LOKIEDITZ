@@ -71,7 +71,7 @@ jobs:
       - run: $L version; $L doctor || true
       - name: Slow motion, joining and 4K
         run: |
-          if [ -x /opt/lokieditz/bin/ffmpeg ]; then F=/opt/lokieditz/bin/ffmpeg; else dist/*x86_64.AppImage --appimage-extract 'bin/*' >/dev/null; dist/*x86_64.AppImage --appimage-extract 'lib/*' >/dev/null; F=$PWD/squashfs-root/bin/ffmpeg; fi
+          if [ -x /opt/lokieditz/bin/ffmpeg ]; then F=/opt/lokieditz/bin/ffmpeg; else dist/*x86_64.AppImage --appimage-extract >/dev/null; F=$PWD/squashfs-root/bin/ffmpeg; fi
           $F -v error -f lavfi -i testsrc2=s=640x360:d=2 -pix_fmt yuv420p /tmp/a.mp4
           $L /tmp/a.mp4 --speed 0.5 --shake impact -o /tmp/slow.mp4
           $L join /tmp/a.mp4 /tmp/slow.mp4 --shape 1:1 --background blur -o /tmp/reel.mp4

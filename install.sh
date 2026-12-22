@@ -43,7 +43,7 @@ have curl || add curl curl curl curl
 have tar || add tar tar tar tar
 have xz || add xz-utils xz xz xz
 if [ $AI = 1 ]; then
-  lib 'libvulkan\.so\.1' || add "libvulkan1 mesa-vulkan-drivers" "vulkan-loader mesa-vulkan-drivers" "vulkan-icd-loader" "libvulkan1 Mesa-vulkan-drivers"
+  lib 'libvulkan\.so\.1' || add "libvulkan1 mesa-vulkan-drivers" "vulkan-loader mesa-vulkan-drivers" "vulkan-icd-loader" "libvulkan1 libvulkan_lvp"
   lib 'libgomp\.so\.1' || add libgomp1 libgomp gcc-libs libgomp1
 fi
 if [ ${#need[@]} -gt 0 ]; then
